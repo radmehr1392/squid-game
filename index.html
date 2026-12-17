@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -10,6 +11,58 @@
 </head>
 
 <body>
+
+<div id="role-screen">
+    <h1>SQUID GAME</h1>
+    <p>نقش خود را انتخاب کنید</p>
+
+    <div class="role-container">
+
+        <button class="role-card player" onclick="selectRole('player')">
+            <span>🎮</span>
+            <h2>بازیکن</h2>
+            <p>ورود به بخش بازیکنان</p>
+        </button>
+
+        <button class="role-card manager" onclick="selectRole('manager')">
+            <span>👑</span>
+            <h2>مدیر</h2>
+            <p>ورود به پنل مدیریت</p>
+        </button>
+
+        <button class="role-card guard" onclick="selectRole('guard')">
+            <span>🛡️</span>
+            <h2>گارد</h2>
+            <p>ورود به بخش نگهبانان</p>
+        </button>
+
+    </div>
+</div>
+
+<div id="login-screen" style="display:none;">
+    <h2 id="login-title"></h2>
+
+    <input
+        id="role-username"
+        type="text"
+        placeholder="نام کاربری"
+        autocomplete="username"
+    >
+
+    <input
+        id="role-password"
+        type="password"
+        placeholder="رمز عبور"
+        autocomplete="current-password"
+    >
+
+    <button onclick="loginRole()">ورود</button>
+
+    <p id="login-message"></p>
+
+    <button onclick="backToRoles()">بازگشت</button>
+</div>
+
 
     <!-- پس‌زمینه -->
     <div class="background"></div>
@@ -23,6 +76,7 @@
         </div>
 
         <nav>
+            <a href="#contact">ارتباط با ما</a>
             <a href="#home">خانه</a>
             <a href="#videos">ویدیوها</a>
             <a href="#mods">مودها</a>
@@ -263,6 +317,115 @@
 
 </div>
 
+
+<section id="errors" class="section">
+
+    <h2>⚠️ خطاهای رایج و راه‌حل‌ها</h2>
+
+    <p class="section-description">
+        اگر هنگام نصب مود یا ورود به سرور با خطا مواجه شدید،
+        خطای خود را از لیست زیر پیدا کنید.
+    </p>
+
+    <div class="error-grid">
+
+        <div class="error-card">
+            <h3>❌ Failed to verify username</h3>
+            <p>
+                هنگام ورود به سرور خطای تأیید نام کاربری دریافت می‌کنید.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    لانچر را ببندید و دوباره وارد حساب خود شوید.
+                    همچنین اتصال اینترنت و تنظیمات ورود لانچر را بررسی کنید.
+                </p>
+            </div>
+        </div>
+
+
+        <div class="error-card">
+            <h3>❌ Missing Mods</h3>
+            <p>
+                یک یا چند مود موردنیاز روی سیستم شما نصب نیست.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    تمام مودهای موردنیاز نسخه 1.16.5 را از بخش مودهای سایت دانلود
+                    و داخل پوشه mods قرار دهید.
+                </p>
+            </div>
+        </div>
+
+
+        <div class="error-card">
+            <h3>❌ Mod Loading Error</h3>
+            <p>
+                مود هنگام اجرای Minecraft بارگذاری نمی‌شود.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    نسخه Minecraft، Forge و نسخه مود را بررسی کنید.
+                    همه آنها باید با نسخه 1.16.5 سازگار باشند.
+                </p>
+            </div>
+        </div>
+
+
+        <div class="error-card">
+            <h3>❌ Exit Code 1</h3>
+            <p>
+                بازی هنگام اجرا بسته می‌شود و Exit Code 1 نمایش داده می‌شود.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    مودهای ناسازگار را بررسی کنید و در صورت نیاز مود مشکل‌دار
+                    را حذف یا نسخه سازگار آن را نصب کنید.
+                </p>
+            </div>
+        </div>
+
+
+        <div class="error-card">
+            <h3>❌ Connection Timed Out</h3>
+            <p>
+                هنگام ورود به سرور اتصال برقرار نمی‌شود.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    IP و Port سرور را دوباره بررسی کنید و مطمئن شوید سرور روشن است.
+                </p>
+            </div>
+        </div>
+
+
+        <div class="error-card">
+            <h3>❌ Invalid Session</h3>
+            <p>
+                لانچر هنگام ورود به سرور خطای Invalid Session می‌دهد.
+            </p>
+
+            <div class="solution">
+                <strong>✅ راه‌حل:</strong>
+                <p>
+                    از حساب خود خارج شوید، لانچر را ببندید و دوباره وارد شوید.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
                 
 
         </section>
@@ -328,6 +491,47 @@
             © 2026 Squid Game
         </p>
 
+        ```html
+<section id="contact" class="section">
+
+    <h2>📞 ارتباط با ما</h2>
+
+    <p>برای دریافت پشتیبانی و پاسخ به سوالات با ما در ارتباط باشید.</p>
+
+    <div class="contact-grid">
+
+        <div class="contact-card">
+            <div class="contact-icon">💬</div>
+            <h3>بله</h3>
+            <p>ارتباط با پشتیبانی در پیام‌رسان بله</p>
+            <a href="https://ble.ir/" target="_blank" class="contact-button">
+                ورود به بله
+            </a>
+        </div>
+
+        <div class="contact-card">
+            <div class="contact-icon">📨</div>
+            <h3>روبیکا</h3>
+            <p>ارتباط با پشتیبانی در روبیکا</p>
+            <a href="https://rubika.ir/" target="_blank" class="contact-button">
+                ورود به روبیکا
+            </a>
+        </div>
+
+        <div class="contact-card">
+            <div class="contact-icon">📱</div>
+            <h3>تماس تلفنی</h3>
+            <p>شماره تماس پشتیبانی:</p>
+            <strong class="phone-number">09911699981</strong>
+            <a href="tel:09911699981" class="contact-button">
+                تماس با ما
+            </a>
+        </div>
+
+    </div>
+
+</section>
+```
     </footer>
 
 
