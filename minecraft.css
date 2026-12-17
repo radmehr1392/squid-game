@@ -650,3 +650,173 @@ footer p {
 
     margin-left: 8px;
 }
+
+
+.error-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 22px;
+    margin-top: 30px;
+}
+
+.error-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    padding: 24px;
+    transition: 0.3s ease;
+}
+
+.error-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(255, 23, 100, 0.6);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.error-card h3 {
+    margin-bottom: 12px;
+}
+
+.error-card > p {
+    color: #bbb;
+    line-height: 1.8;
+}
+
+.solution {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 12px;
+    background: rgba(0, 255, 120, 0.06);
+    border-right: 3px solid #6cff9b;
+}
+
+.solution strong {
+    color: #6cff9b;
+}
+
+.solution p {
+    color: #ddd;
+    line-height: 1.8;
+    margin-top: 8px;
+}
+
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 25px;
+    margin-top: 35px;
+}
+
+.contact-card {
+    text-align: center;
+    padding: 30px 20px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: 0.3s;
+}
+
+.contact-card:hover {
+    transform: translateY(-8px);
+    border-color: #ff1764;
+    box-shadow: 0 10px 35px rgba(255,23,100,0.2);
+}
+
+.contact-icon {
+    font-size: 45px;
+    margin-bottom: 15px;
+}
+
+.contact-card h3 {
+    margin-bottom: 12px;
+}
+
+.contact-card p {
+    color: #bbb;
+    line-height: 1.8;
+}
+
+.phone-number {
+    display: block;
+    direction: ltr;
+    margin: 15px 0;
+    color: #ff4d86;
+    font-size: 19px;
+}
+
+.contact-button {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 25px;
+    border-radius: 10px;
+    background: #ff1764;
+    color: white;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.contact-button:hover {
+    background: #d9004b;
+    transform: scale(1.05);
+}
+
+
+#role-screen, #login-screen {
+    text-align: center;
+    padding: 70px 20px;
+}
+
+#role-screen h1 {
+    font-size: 45px;
+    color: #ff1764;
+    letter-spacing: 5px;
+}
+
+.role-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 25px;
+    max-width: 850px;
+    margin: 40px auto;
+}
+
+.role-card {
+    padding: 30px 15px;
+    border: 1px solid #444;
+    border-radius: 20px;
+    color: white;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.role-card span {
+    font-size: 50px;
+}
+
+.role-card h2 {
+    margin: 15px 0;
+}
+
+.role-card p {
+    color: #ddd;
+}
+
+.role-card:hover {
+    transform: translateY(-8px);
+    border-color: #ff1764;
+}
+
+.player { background: #183d68; }
+.manager { background: #71304a; }
+.guard { background: #34383d; }
+
+#login-screen input {
+    display: block;
+    margin: 20px auto;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #777;
+    max-width: 300px;
+    width: 90%;
+}
