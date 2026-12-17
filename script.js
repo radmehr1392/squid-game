@@ -97,6 +97,14 @@ async function loginRole() {
         // نگهداری توکن فقط تا پایان نشست مرورگر
         const storageKey = `squid_${selectedRole}_token`;
         sessionStorage.setItem(storageKey, result.token);
+        if (selectedRole === "manager") {
+    document.getElementById("role-screen").style.display = "none";
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("manager-panel").style.display = "block";
+
+    loadAccounts();
+    return;
+}
 
         sessionStorage.setItem("squid_logged_role", selectedRole);
         sessionStorage.setItem("squid_logged_username", username);
@@ -157,3 +165,200 @@ document.querySelectorAll(".download-button").forEach(button => {
 
 console.log("Supabase library:", !!window.supabase);
 console.log("Supabase client:", !!supabaseClient);
+
+
+
+// ارتباط با پنل مدیریت
+
+async function managerRequest(requestBody) {
+    const token = sessionStorage.getItem("squid_manager_token");
+
+    const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_KEY,
+            "Authorization": `Bearer ${SUPABASE_KEY}`
+        },
+        body: JSON.stringify({
+            ...requestBody,
+            token: token
+        })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || result.message || "درخواست ناموفق بود");
+    }
+
+    return result;
+}
+
+
+// ساخت حساب جدید
+async function createAccount() {
+    const username = document.getElementById("new-username").value.trim();
+    const password = document.getElementById("new-password").value;
+    const role = document.getElementById("new-role").value;
+    const message = document.getElementById("create-message");
+
+    if (!username || !password) {
+        message.textContent = "نام کاربری و رمز را وارد کن.";
+        return;
+    }
+
+    try {
+        await managerRequest({
+            action: "create_account",
+            username,
+            password,
+            role
+        });
+
+        message.textContent = "✅ حساب با موفقیت ساخته شد.";
+
+        document.getElementById("new-username").value = "";
+        document.getElementById("new-password").value = "";
+
+        await loadAccounts();
+
+    } catch (error) {
+        message.textContent = "❌ " + error.message;
+    }
+}
+
+
+// دریافت فهرست حساب‌ها
+async function loadAccounts() {
+    const list = document.getElementById("accounts-list");
+    list.textContent = "در حال دریافت اطلاعات...";
+
+    try {
+        const result = await managerRequest({
+            action: "list_accounts"
+        });
+
+        const accounts = result.accounts || result.data || [];
+
+        list.replaceChildren();
+
+        if (!accounts.length) {
+            list.textContent = "هنوز حسابی ساخته نشده است.";
+            return;
+        }
+
+        accounts.forEach(account => {
+            const item = document.createElement("div");
+            item.style.border = "1px solid #888";
+            item.style.padding = "12px";
+            item.style.margin = "10px 0";
+            item.style.borderRadius = "8px";
+
+            const info = document.createElement("p");
+            info.textContent =
+                `نام: ${account.username} | نقش: ${
+                    account.role === "guard" ? "گارد" : "بازیکن"
+                } | وضعیت: ${account.is_active ? "فعال" : "غیرفعال"}`;
+
+            const passwordButton = document.createElement("button");
+            passwordButton.textContent = "تغییر رمز";
+            passwordButton.addEventListener("click", () => {
+                changeAccountPassword(account.id);
+            });
+
+            const activeButton = document.createElement("button");
+            activeButton.textContent = account.is_active
+                ? "غیرفعال کردن"
+                : "فعال کردن";
+
+            activeButton.addEventListener("click", () => {
+                toggleAccount(account.id, !account.is_active);
+            });
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "حذف حساب";
+            deleteButton.addEventListener("click", () => {
+                deleteAccount(account.id);
+            });
+
+            item.append(info, passwordButton, activeButton, deleteButton);
+            list.appendChild(item);
+        });
+
+    } catch (error) {
+        list.textContent = "❌ " + error.message;
+    }
+}
+
+
+// تغییر رمز حساب
+async function changeAccountPassword(id) {
+    const password = prompt("رمز جدید را وارد کن:");
+
+    if (password === null) return;
+
+    if (password.length < 8) {
+        alert("رمز باید حداقل ۸ کاراکتر باشد.");
+        return;
+    }
+
+    try {
+        await managerRequest({
+            action: "change_password",
+            id,
+            password
+        });
+
+        alert("✅ رمز با موفقیت تغییر کرد.");
+
+    } catch (error) {
+        alert("❌ " + error.message);
+    }
+}
+
+
+// فعال یا غیرفعال کردن حساب
+async function toggleAccount(id, isActive) {
+    try {
+        await managerRequest({
+            action: "set_active",
+            id,
+            is_active: isActive
+        });
+
+        await loadAccounts();
+
+    } catch (error) {
+        alert("❌ " + error.message);
+    }
+}
+
+
+// حذف حساب
+async function deleteAccount(id) {
+    if (!confirm("آیا از حذف این حساب مطمئنی؟")) return;
+
+    try {
+        await managerRequest({
+            action: "delete_account",
+            id
+        });
+
+        alert("حساب حذف شد.");
+        await loadAccounts();
+
+    } catch (error) {
+        alert("❌ " + error.message);
+    }
+}
+
+
+// خروج مدیر
+function managerLogout() {
+    sessionStorage.removeItem("squid_manager_token");
+    sessionStorage.removeItem("squid_manager_username");
+
+    document.getElementById("manager-panel").style.display = "none";
+    document.getElementById("role-screen").style.display = "block";
+}
