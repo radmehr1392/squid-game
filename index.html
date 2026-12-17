@@ -64,6 +64,47 @@
 </div>
 
 
+<!-- پنل مدیریت -->
+<div id="manager-panel" style="display:none;">
+
+    <h1>👑 پنل مدیریت اسکویید گیم</h1>
+    <p>مدیریت حساب‌های بازیکنان و گاردها</p>
+
+    <hr>
+
+    <h2>➕ ساخت حساب جدید</h2>
+
+    <input id="new-username" type="text"
+        placeholder="نام کاربری">
+
+    <input id="new-password" type="password"
+        placeholder="رمز عبور">
+
+    <select id="new-role">
+        <option value="player">بازیکن</option>
+        <option value="guard">گارد</option>
+    </select>
+
+    <button onclick="createAccount()">ساخت حساب</button>
+
+    <p id="create-message"></p>
+
+    <hr>
+
+    <h2>👥 فهرست حساب‌ها</h2>
+
+    <button onclick="loadAccounts()">بروزرسانی فهرست</button>
+
+    <div id="accounts-list">
+        هنوز حسابی بارگذاری نشده است.
+    </div>
+
+    <hr>
+
+    <button onclick="managerLogout()">خروج از پنل</button>
+
+</div>
+
     <!-- پس‌زمینه -->
     <div class="background"></div>
 
