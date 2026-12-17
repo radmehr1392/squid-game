@@ -820,3 +820,114 @@ footer p {
     max-width: 300px;
     width: 90%;
 }
+
+
+/* =========================
+   پنل مدیریت اسکویید گیم
+========================= */
+
+#manager-panel {
+    display: none;
+    width: min(900px, 92%);
+    margin: 60px auto;
+    padding: 30px;
+    background: rgba(15, 23, 42, 0.96);
+    color: white;
+    border: 2px solid #eab308;
+    border-radius: 18px;
+    box-shadow: 0 0 30px rgba(234, 179, 8, 0.2);
+    text-align: center;
+    direction: rtl;
+}
+
+#manager-panel h1 {
+    color: #facc15;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+#manager-panel h2 {
+    color: #facc15;
+    margin: 25px 0 15px;
+}
+
+#manager-panel input,
+#manager-panel select {
+    display: block;
+    width: min(100%, 400px);
+    margin: 12px auto;
+    padding: 13px;
+    border: 1px solid #475569;
+    border-radius: 9px;
+    background: #1e293b;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+#manager-panel input:focus,
+#manager-panel select:focus {
+    border-color: #eab308;
+}
+
+#manager-panel button {
+    margin: 7px;
+    padding: 11px 20px;
+    background: #eab308;
+    color: #111827;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#manager-panel button:hover {
+    background: #facc15;
+    transform: translateY(-2px);
+}
+
+#manager-panel hr {
+    border: none;
+    border-top: 1px solid #475569;
+    margin: 25px 0;
+}
+
+#accounts-list {
+    margin-top: 20px;
+}
+
+#accounts-list > div {
+    background: #1e293b;
+    border: 1px solid #475569 !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    margin: 15px 0 !important;
+    text-align: right;
+}
+
+#accounts-list p {
+    color: #e2e8f0;
+    line-height: 2;
+}
+
+#create-message {
+    color: #4ade80;
+    margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+    #manager-panel {
+        padding: 18px;
+        margin: 25px auto;
+    }
+
+    #manager-panel h1 {
+        font-size: 23px;
+    }
+
+    #manager-panel button {
+        width: 100%;
+        margin: 6px 0;
+    }
+}
