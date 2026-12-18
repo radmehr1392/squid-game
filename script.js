@@ -1,22 +1,44 @@
 
 const SUPABASE_URL = "https://tliraqvfxmfmprovijzw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ovQ426K0YoCgeOjiWI_kGg_f4Z4n6vK";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
 const API_URL = `${SUPABASE_URL}/functions/v1/admin-api`;
 
 let selectedRole = null;
+let allAccounts = [];
 
-// انتخاب نقش
+const $ = (id) => document.getElementById(id);
+
+function show(elementId) {
+    const element = $(elementId);
+    if (element) element.style.display = "block";
+}
+
+function hide(elementId) {
+    const element = $(elementId);
+    if (element) element.style.display = "none";
+}
+
+function openAuth() {
+    hide("site-content");
+    show("role-screen");
+    hide("login-screen");
+    hide("manager-panel");
+    hide("player-panel");
+    hide("guard-panel");
+}
+
+function closeAuth() {
+    hide("role-screen");
+    hide("login-screen");
+    show("site-content");
+}
+
 function selectRole(role) {
-    selectedRole = role;
+    if (!["player", "guard", "manager"].includes(role)) return;
 
-    document.getElementById("role-screen").style.display = "none";
-    document.getElementById("login-screen").style.display = "block";
+    selectedRole = role;
+    hide("role-screen");
+    show("login-screen");
 
     const titles = {
         player: "ورود بازیکن",
@@ -24,58 +46,81 @@ function selectRole(role) {
         manager: "ورود مدیر"
     };
 
-    document.getElementById("login-title").textContent = titles[role];
-    document.getElementById("login-message").textContent = "";
-
-    document.getElementById("role-username").value = "";
-    document.getElementById("role-password").value = "";
+    $("login-title").textContent = titles[role];
+    $("login-message").textContent = "";
+    $("role-username").value = "";
+    $("role-password").value = "";
+    $("login-submit").disabled = false;
+    $("login-submit").textContent = "ورود";
+    $("role-username").focus();
 }
 
-// بازگشت به انتخاب نقش
 function backToRoles() {
-    document.getElementById("login-screen").style.display = "none";
-    document.getElementById("role-screen").style.display = "block";
-
-    document.getElementById("login-message").textContent = "";
+    hide("login-screen");
+    show("role-screen");
+    $("login-message").textContent = "";
     selectedRole = null;
 }
 
-// ارسال درخواست ورود به سرور
-async function loginRole() {
-    const username = document.getElementById("role-username").value.trim();
-    const password = document.getElementById("role-password").value;
-    const message = document.getElementById("login-message");
+async function loginRole(event) {
+    if (event) event.preventDefault();
+
+    const username = $("role-username").value.trim();
+    const password = $("role-password").value;
+    const message = $("login-message");
+    const submit = $("login-submit");
 
     if (!selectedRole) {
-        message.textContent = "لطفاً ابتدا نقش خود را انتخاب کنید.";
+        message.textContent = "ابتدا نقش خود را انتخاب کن.";
         return;
     }
 
     if (!username || !password) {
-        message.textContent = "نام کاربری و رمز عبور را وارد کنید.";
+        message.textContent = "نام کاربری و رمز عبور را وارد کن.";
         return;
     }
 
+    submit.disabled = true;
+    submit.textContent = "در حال بررسی...";
     message.textContent = "در حال بررسی اطلاعات...";
 
-    let requestBody;
-
-    if (selectedRole === "manager") {
-        requestBody = {
-            action: "admin_login",
-            username: username,
-            password: password
-        };
-    } else {
-        requestBody = {
-            action: "account_login",
-            username: username,
-            password: password,
-            role: selectedRole
-        };
-    }
+    const requestBody = selectedRole === "manager"
+        ? { action: "admin_login", username, password }
+        : { action: "account_login", username, password, role: selectedRole };
 
     try {
+        const result = await publicRequest(requestBody);
+
+        if (!result.success || !result.token) {
+            throw new Error(result.error || result.message || "نام کاربری یا رمز عبور اشتباه است.");
+        }
+
+        sessionStorage.setItem(`squid_${selectedRole}_token`, result.token);
+        sessionStorage.setItem("squid_logged_role", selectedRole);
+        sessionStorage.setItem("squid_logged_username", username);
+
+        hide("login-screen");
+        hide("role-screen");
+        hide("site-content");
+
+        if (selectedRole === "manager") {
+            show("manager-panel");
+            await loadAccounts();
+        } else if (selectedRole === "player") {
+            $("player-welcome").textContent = username;
+            show("player-panel");
+        } else {
+            $("guard-welcome").textContent = username;
+            show("guard-panel");
+        }
+    } catch (error) {
+        message.textContent = "❌ " + error.message;
+        submit.disabled = false;
+        submit.textContent = "ورود";
+    }
+}
+
+async function publicRequest(requestBody) {
     const response = await fetch(API_URL, {
         method: "POST",
         headers: {
@@ -86,92 +131,28 @@ async function loginRole() {
         body: JSON.stringify(requestBody)
     });
 
-        const result = await response.json();
-
-        if (!response.ok || !result.success || !result.token) {
-            message.textContent =
-                result.error || result.message || "نام کاربری یا رمز عبور اشتباه است.";
-            return;
-        }
-
-        // نگهداری توکن فقط تا پایان نشست مرورگر
-        const storageKey = `squid_${selectedRole}_token`;
-        sessionStorage.setItem(storageKey, result.token);
-        if (selectedRole === "manager") {
-    document.getElementById("role-screen").style.display = "none";
-    document.getElementById("login-screen").style.display = "none";
-    document.getElementById("manager-panel").style.display = "block";
-
-    loadAccounts();
-    return;
+    const result = await readResponse(response);
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || result.message || "درخواست به سرور ناموفق بود.");
+    }
+    return result;
 }
 
-        sessionStorage.setItem("squid_logged_role", selectedRole);
-        sessionStorage.setItem("squid_logged_username", username);
-
-        message.textContent = `ورود موفقیت‌آمیز بود! خوش آمدی ${username}`;
-
-        console.log("Login successful:", selectedRole);
-
-        // فعلاً پنل اختصاصی را در مرحله بعد می‌سازیم.
-
-    } catch (error) {
-        console.error("Login error:", error);
-        message.textContent = "ارتباط با سرور برقرار نشد. اینترنت را بررسی کن.";
+async function readResponse(response) {
+    const raw = await response.text();
+    try {
+        return JSON.parse(raw);
+    } catch {
+        throw new Error(`پاسخ سرور قابل خواندن نیست (HTTP ${response.status}).`);
     }
 }
 
-// کپی IP سرور
-function copyIP() {
-    const ip = "squid-game1234gb-gb.aternos.me:18726";
-
-    navigator.clipboard.writeText(ip)
-        .then(() => {
-            const message = document.getElementById("copyMessage");
-            message.textContent = "✓ آی‌پی با موفقیت کپی شد!";
-
-            setTimeout(() => {
-                message.textContent = "";
-            }, 2500);
-        })
-        .catch(() => {
-            const message = document.getElementById("copyMessage");
-            message.textContent = "کپی انجام نشد؛ IP را دستی کپی کن.";
-        });
-}
-
-// پیام دانلود مود
-document.querySelectorAll(".download-button").forEach(button => {
-    button.addEventListener("click", function () {
-        const alertBox = document.createElement("div");
-        alertBox.className = "download-alert";
-        alertBox.innerHTML = `<span>✓</span> مود دانلود شد!`;
-
-        document.body.appendChild(alertBox);
-
-        setTimeout(() => {
-            alertBox.classList.add("show");
-        }, 10);
-
-        setTimeout(() => {
-            alertBox.classList.remove("show");
-
-            setTimeout(() => {
-                alertBox.remove();
-            }, 400);
-        }, 2500);
-    });
-});
-
-console.log("Supabase library:", !!window.supabase);
-console.log("Supabase client:", !!supabaseClient);
-
-
-
-// ارتباط با پنل مدیریت
-
 async function managerRequest(requestBody) {
     const token = sessionStorage.getItem("squid_manager_token");
+
+    if (!token) {
+        throw new Error("نشست مدیر معتبر نیست. دوباره وارد شو.");
+    }
 
     const response = await fetch(API_URL, {
         method: "POST",
@@ -180,134 +161,157 @@ async function managerRequest(requestBody) {
             "apikey": SUPABASE_KEY,
             "Authorization": `Bearer ${SUPABASE_KEY}`
         },
-        body: JSON.stringify({
-            ...requestBody,
-            token: token
-        })
+        body: JSON.stringify({ ...requestBody, token })
     });
 
-    const result = await response.json();
-
+    const result = await readResponse(response);
     if (!response.ok || !result.success) {
-        throw new Error(result.error || result.message || "درخواست ناموفق بود");
+        throw new Error(result.error || result.message || "درخواست ناموفق بود.");
     }
-
     return result;
 }
 
-
-// ساخت حساب جدید
 async function createAccount() {
-    const username = document.getElementById("new-username").value.trim();
-    const password = document.getElementById("new-password").value;
-    const role = document.getElementById("new-role").value;
-    const message = document.getElementById("create-message");
+    const username = $("new-username").value.trim();
+    const password = $("new-password").value;
+    const role = $("new-role").value;
+    const message = $("create-message");
+    const button = $("create-account-button");
+
+    message.textContent = "";
 
     if (!username || !password) {
-        message.textContent = "نام کاربری و رمز را وارد کن.";
+        message.textContent = "نام کاربری و رمز عبور را وارد کن.";
+        return;
+    }
+    if (username.length < 3) {
+        message.textContent = "نام کاربری باید حداقل ۳ کاراکتر باشد.";
+        return;
+    }
+    if (password.length < 8) {
+        message.textContent = "رمز عبور باید حداقل ۸ کاراکتر باشد.";
+        return;
+    }
+    if (!["player", "guard"].includes(role)) {
+        message.textContent = "نقش انتخاب‌شده معتبر نیست.";
         return;
     }
 
+    button.disabled = true;
+    button.textContent = "در حال ساخت...";
+
     try {
-        await managerRequest({
-            action: "create_account",
-            username,
-            password,
-            role
-        });
-
+        await managerRequest({ action: "create_account", username, password, role });
         message.textContent = "✅ حساب با موفقیت ساخته شد.";
-
-        document.getElementById("new-username").value = "";
-        document.getElementById("new-password").value = "";
-
+        $("new-username").value = "";
+        $("new-password").value = "";
         await loadAccounts();
-
     } catch (error) {
         message.textContent = "❌ " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "ساخت حساب";
     }
 }
 
-
-// دریافت فهرست حساب‌ها
 async function loadAccounts() {
-    const list = document.getElementById("accounts-list");
+    const list = $("accounts-list");
     list.textContent = "در حال دریافت اطلاعات...";
 
     try {
-        const result = await managerRequest({
-            action: "list_accounts"
-        });
-
+        const result = await managerRequest({ action: "list_accounts" });
         const accounts = result.accounts || result.data || [];
 
-        // محاسبه آمار حساب‌ها
-const total = accounts.length;
-const players = accounts.filter(a => a.role === "player").length;
-const guards = accounts.filter(a => a.role === "guard").length;
-const active = accounts.filter(a => a.is_active).length;
-
-// نمایش آمار
-document.getElementById("total-accounts").textContent = total;
-document.getElementById("player-count").textContent = players;
-document.getElementById("guard-count").textContent = guards;
-document.getElementById("active-count").textContent = active;
-
-        list.replaceChildren();
-
-        if (!accounts.length) {
-            list.textContent = "هنوز حسابی ساخته نشده است.";
-            return;
+        if (!Array.isArray(accounts)) {
+            throw new Error("ساختار اطلاعات دریافتی معتبر نیست.");
         }
 
-        accounts.forEach(account => {
-            const item = document.createElement("div");
-            item.style.border = "1px solid #888";
-            item.style.padding = "12px";
-            item.style.margin = "10px 0";
-            item.style.borderRadius = "8px";
-
-            const info = document.createElement("p");
-            info.textContent =
-                `نام: ${account.username} | نقش: ${
-                    account.role === "guard" ? "گارد" : "بازیکن"
-                } | وضعیت: ${account.is_active ? "فعال" : "غیرفعال"}`;
-
-            const passwordButton = document.createElement("button");
-            passwordButton.textContent = "تغییر رمز";
-            passwordButton.addEventListener("click", () => {
-                changeAccountPassword(account.id);
-            });
-
-            const activeButton = document.createElement("button");
-            activeButton.textContent = account.is_active
-                ? "غیرفعال کردن"
-                : "فعال کردن";
-
-            activeButton.addEventListener("click", () => {
-                toggleAccount(account.id, !account.is_active);
-            });
-
-            const deleteButton = document.createElement("button");
-            deleteButton.textContent = "حذف حساب";
-            deleteButton.addEventListener("click", () => {
-                deleteAccount(account.id);
-            });
-
-            item.append(info, passwordButton, activeButton, deleteButton);
-            list.appendChild(item);
-        });
-
+        allAccounts = accounts;
+        updateStats(accounts);
+        filterAccounts();
     } catch (error) {
         list.textContent = "❌ " + error.message;
     }
 }
 
+function updateStats(accounts) {
+    $("total-accounts").textContent = accounts.length;
+    $("player-count").textContent = accounts.filter(a => a.role === "player").length;
+    $("guard-count").textContent = accounts.filter(a => a.role === "guard").length;
+    $("active-count").textContent = accounts.filter(a => a.is_active === true).length;
+}
 
-// تغییر رمز حساب
+function renderAccounts(accounts) {
+    const list = $("accounts-list");
+    list.replaceChildren();
+
+    if (!accounts.length) {
+        list.textContent = allAccounts.length ? "حسابی با این جست‌وجو پیدا نشد." : "هنوز حسابی ساخته نشده است.";
+        return;
+    }
+
+    accounts.forEach(account => {
+        const item = document.createElement("article");
+        item.className = "account-item";
+
+        const details = document.createElement("div");
+        details.className = "account-details";
+
+        const name = document.createElement("h3");
+        name.textContent = account.username || "بدون نام کاربری";
+
+        const meta = document.createElement("p");
+        const roleName = account.role === "guard" ? "گارد" : "بازیکن";
+        const statusName = account.is_active ? "فعال" : "غیرفعال";
+        meta.textContent = `نقش: ${roleName} | وضعیت: ${statusName}`;
+
+        details.append(name, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "account-actions";
+
+        const passwordButton = makeActionButton("تغییر رمز", "secondary", () => {
+            changeAccountPassword(account.id);
+        });
+
+        const activeButton = makeActionButton(
+            account.is_active ? "غیرفعال کردن" : "فعال کردن",
+            "secondary",
+            () => toggleAccount(account.id, !account.is_active)
+        );
+
+        const deleteButton = makeActionButton("حذف حساب", "danger", () => {
+            deleteAccount(account.id, account.username);
+        });
+
+        actions.append(passwordButton, activeButton, deleteButton);
+        item.append(details, actions);
+        list.appendChild(item);
+    });
+}
+
+function makeActionButton(label, className, handler) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener("click", handler);
+    return button;
+}
+
+function filterAccounts() {
+    const searchInput = $("account-search");
+    const query = (searchInput?.value || "").trim().toLocaleLowerCase("fa");
+
+    const filtered = allAccounts.filter(account =>
+        String(account.username || "").toLocaleLowerCase("fa").includes(query)
+    );
+
+    renderAccounts(filtered);
+}
+
 async function changeAccountPassword(id) {
-    const password = prompt("رمز جدید را وارد کن:");
-
+    const password = prompt("رمز جدید را وارد کن (حداقل ۸ کاراکتر):");
     if (password === null) return;
 
     if (password.length < 8) {
@@ -316,61 +320,109 @@ async function changeAccountPassword(id) {
     }
 
     try {
-        await managerRequest({
-            action: "change_password",
-            id,
-            password
-        });
-
-        alert("✅ رمز با موفقیت تغییر کرد.");
-
+        await managerRequest({ action: "change_password", id, password });
+        notify("✅ رمز حساب با موفقیت تغییر کرد.");
     } catch (error) {
         alert("❌ " + error.message);
     }
 }
 
-
-// فعال یا غیرفعال کردن حساب
 async function toggleAccount(id, isActive) {
     try {
-        await managerRequest({
-            action: "set_active",
-            id,
-            is_active: isActive
-        });
-
+        await managerRequest({ action: "set_active", id, is_active: isActive });
+        notify(isActive ? "✅ حساب فعال شد." : "حساب غیرفعال شد.");
         await loadAccounts();
-
     } catch (error) {
         alert("❌ " + error.message);
     }
 }
 
-
-// حذف حساب
-async function deleteAccount(id) {
-    if (!confirm("آیا از حذف این حساب مطمئنی؟")) return;
+async function deleteAccount(id, username) {
+    if (!confirm(`حساب «${username || ""}» حذف شود؟ این کار قابل بازگشت نیست.`)) return;
 
     try {
-        await managerRequest({
-            action: "delete_account",
-            id
-        });
-
-        alert("حساب حذف شد.");
+        await managerRequest({ action: "delete_account", id });
+        notify("حساب حذف شد.");
         await loadAccounts();
-
     } catch (error) {
         alert("❌ " + error.message);
     }
 }
 
-
-// خروج مدیر
 function managerLogout() {
-    sessionStorage.removeItem("squid_manager_token");
-    sessionStorage.removeItem("squid_manager_username");
-
-    document.getElementById("manager-panel").style.display = "none";
-    document.getElementById("role-screen").style.display = "block";
+    clearSession();
+    hide("manager-panel");
+    show("site-content");
+    openAuth();
 }
+
+function roleLogout() {
+    clearSession();
+    hide("player-panel");
+    hide("guard-panel");
+    show("site-content");
+    openAuth();
+}
+
+function clearSession() {
+    ["squid_manager_token", "squid_player_token", "squid_guard_token",
+     "squid_logged_role", "squid_logged_username"].forEach(key => {
+        sessionStorage.removeItem(key);
+    });
+    allAccounts = [];
+}
+
+function copyIP() {
+    const ip = $("serverIP").textContent.trim();
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(ip)
+            .then(() => {
+                $("copyMessage").textContent = "✓ آی‌پی با موفقیت کپی شد!";
+            })
+            .catch(() => fallbackCopy(ip));
+    } else {
+        fallbackCopy(ip);
+    }
+}
+
+function fallbackCopy(text) {
+    const temporary = document.createElement("textarea");
+    temporary.value = text;
+    temporary.style.position = "fixed";
+    temporary.style.opacity = "0";
+    document.body.appendChild(temporary);
+    temporary.select();
+
+    try {
+        document.execCommand("copy");
+        $("copyMessage").textContent = "✓ آی‌پی کپی شد!";
+    } catch {
+        $("copyMessage").textContent = "کپی انجام نشد؛ IP را دستی کپی کن.";
+    }
+
+    temporary.remove();
+}
+
+let notificationTimer;
+function notify(message) {
+    const box = $("notification");
+    if (!box) return;
+
+    box.textContent = message;
+    box.classList.add("show");
+    clearTimeout(notificationTimer);
+    notificationTimer = setTimeout(() => box.classList.remove("show"), 2600);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    $("login-form")?.addEventListener("submit", loginRole);
+
+    document.querySelectorAll(".download-button").forEach(link => {
+        link.addEventListener("click", () => {
+            notify("درخواست دانلود ارسال شد؛ اگر دانلود شروع نشد، وجود فایل را در مخزن بررسی کن.");
+        });
+    });
+
+    console.log("Squid Game site scripts loaded.");
+});
