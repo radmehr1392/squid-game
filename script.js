@@ -241,6 +241,18 @@ async function loadAccounts() {
 
         const accounts = result.accounts || result.data || [];
 
+        // محاسبه آمار حساب‌ها
+const total = accounts.length;
+const players = accounts.filter(a => a.role === "player").length;
+const guards = accounts.filter(a => a.role === "guard").length;
+const active = accounts.filter(a => a.is_active).length;
+
+// نمایش آمار
+document.getElementById("total-accounts").textContent = total;
+document.getElementById("player-count").textContent = players;
+document.getElementById("guard-count").textContent = guards;
+document.getElementById("active-count").textContent = active;
+
         list.replaceChildren();
 
         if (!accounts.length) {
