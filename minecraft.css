@@ -931,3 +931,39 @@ footer p {
         margin: 6px 0;
     }
 }
+
+
+/* کارت های آماری مدیریت */
+
+.manager-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.stat-card {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 1px solid #64748b;
+    border-radius: 14px;
+    padding: 20px 10px;
+    text-align: center;
+}
+
+.stat-card h3 {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.stat-card strong {
+    display: block;
+    color: #facc15;
+    font-size: 32px;
+    margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+    .manager-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
